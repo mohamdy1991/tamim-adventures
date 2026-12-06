@@ -230,20 +230,22 @@
         self.cache[k] = a;
       });
     },
-    play: function (key, textOverride) {
-      if (Sound.muted) return;
+    play: function (key, textOverride, onDone) {
       var text = textOverride || VOICE_TEXT[key] || '';
+      if (Sound.muted) { if (onDone) onDone(); return; }
       var a = this.cache[key];
       if (a && a.dataset.failed !== '1') {
         try {
           a.pause();
           a.currentTime = 0;
+          a.onended = function () { if (onDone) onDone(); };
           var p = a.play();
-          if (p && p.catch) { p.catch(function () { speak(text); }); }
+          if (p && p.catch) { p.catch(function () { speak(text); if (onDone) onDone(); }); }
           return;
         } catch (e) {}
       }
       speak(text);
+      if (onDone) setTimeout(onDone, 1900);
     },
     stop: function () {
       Object.keys(this.cache).forEach(function (k) {
@@ -704,6 +706,9 @@
     return out;
   }
 
+  var HOLD_P = 0.20;
+  var holdTimer = null;
+
   function waveDuration() {
     var base = G.level === 1 ? 7.0 : (G.level === 2 ? 5.8 : 4.8);
     var ramp = 1 - 0.18 * (G.round / ROUNDS_PER_LEVEL);
@@ -743,7 +748,8 @@
       { key: distractors[1].key, lane: others[1], p: 0 }
     ];
 
-    G.wave = { target: target, items: items, targetLane: targetLane, progress: 0, duration: waveDuration(), evaluated: false };
+    $('btn-continue').classList.add('hidden');
+    G.wave = { target: target, items: items, targetLane: targetLane, progress: 0, duration: waveDuration(), evaluated: false, hold: true };
     setQuestion(target);
     setTimeout(function () { if (G.screen === 'play' && G.wave && G.wave.target === target) askQuestion(target); }, 350);
   }
@@ -757,7 +763,20 @@
 
   function askQuestion(animal) {
     if (!animal) return;
-    Voice.play('q_' + animal.key);
+    var wv = G.wave;
+    if (wv) {
+      wv.hold = true; wv.progress = 0; wv.evaluated = false;
+      for (var i = 0; i < wv.items.length; i++) wv.items[i].p = HOLD_P;
+    }
+    var released = false;
+    function release() {
+      if (released) return;
+      released = true;
+      if (G.wave && G.wave === wv) G.wave.hold = false;
+    }
+    clearTimeout(holdTimer);
+    holdTimer = setTimeout(release, 3400);
+    Voice.play('q_' + animal.key, null, release);
   }
 
   var feedbackTimer = null;
@@ -799,10 +818,19 @@
     showFeedback(pick(['معلش يا تميم، حاول تاني!', 'ركز يا تميم، أنت تقدر!']), true);
     Voice.play(pick(RETRY));
     clearTimeout(feedbackTimer);
+    if (G.wave) {
+      G.wave.hold = true; G.wave.progress = 0; G.wave.evaluated = true;
+      for (var i = 0; i < G.wave.items.length; i++) G.wave.items[i].p = HOLD_P;
+    }
     feedbackTimer = setTimeout(function () {
       hideFeedback();
-      if (G.wave) { G.wave.progress = 0.42; G.wave.evaluated = false; askQuestion(G.wave.target); }
-    }, 1700);
+      $('btn-continue').classList.remove('hidden');
+    }, 1500);
+  }
+
+  function continueGame() {
+    $('btn-continue').classList.add('hidden');
+    if (G.wave) askQuestion(G.wave.target);
   }
 
   function nextRound() {
@@ -853,11 +881,11 @@
     if (G.screen !== 'play') return;
     G.laneFloat += (G.laneTarget - G.laneFloat) * Math.min(1, dt * 9);
     if (G.wave && !G.wave.evaluated) {
-      G.wave.progress += dt / G.wave.duration;
+      if (!G.wave.hold) G.wave.progress += dt / G.wave.duration;
       for (var i = 0; i < G.wave.items.length; i++) {
-        G.wave.items[i].p = G.wave.progress;
+        G.wave.items[i].p = HOLD_P + (1 - HOLD_P) * G.wave.progress;
       }
-      if (G.wave.progress >= 0.94) evaluateWave();
+      if (!G.wave.hold && G.wave.progress >= 0.94) evaluateWave();
     }
   }
 
@@ -907,6 +935,30 @@
   }
 
   /* ================= الأزرار ================= */
+  /* سوايب واحد = حارة واحدة (لمس أو ماوس)، وبيتجاهل اللمس الزيادة */
+  function bindSwipe() {
+    var sx = 0, sy = 0, pid = null, used = false;
+    function skip(t) { return t && t.closest && t.closest('button'); }
+    function down(e) {
+      if (G.screen !== 'play' || skip(e.target)) return;
+      pid = e.pointerId; sx = e.clientX; sy = e.clientY; used = false;
+    }
+    function move(e) {
+      if (G.screen !== 'play' || used || pid === null || e.pointerId !== pid) return;
+      var dx = e.clientX - sx, dy = e.clientY - sy;
+      if (Math.abs(dx) > 32 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+        Sound.unlock();
+        moveLane(dx > 0 ? 1 : -1);
+        used = true;
+      }
+    }
+    function up(e) { if (e.pointerId === pid) { pid = null; used = false; } }
+    document.addEventListener('pointerdown', down, { passive: true });
+    document.addEventListener('pointermove', move, { passive: true });
+    document.addEventListener('pointerup', up, { passive: true });
+    document.addEventListener('pointercancel', up, { passive: true });
+  }
+
   function bindHold(btn, dir) {
     var timer = null;
     function start(e) {
@@ -986,6 +1038,11 @@
     initScenery();
     Voice.preload();
     bindDrag();
+    $('btn-continue').addEventListener('click', function () {
+      Sound.unlock();
+      continueGame();
+    });
+    bindSwipe();
     bindHold($('btn-left'), -1);
     bindHold($('btn-right'), 1);
 

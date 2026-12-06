@@ -207,3 +207,11 @@ html,body{
   .title-art{margin-top:2vh;}
   .vehicle-grid{max-height:50vh;gap:2vw;}
 }
+
+/* ---------- زرار الاستمرار بعد الإجابة الغلط ---------- */
+#btn-continue{
+  position:absolute;left:50%;bottom:23vh;transform:translateX(-50%);
+  z-index:40;min-width:52vw;padding:0 6vw;
+}
+#btn-continue.pulse{animation:continuePulse 1.6s ease-in-out infinite;}
+@keyframes continuePulse{0%,100%{transform:translateX(-50%) scale(1)}50%{transform:translateX(-50%) scale(1.045)}}
