@@ -491,7 +491,7 @@
       var half = halfAt(p);
       var laneGap = (2 / 3) * half;
       var im = IMG['an_' + it.key];
-      var h = 330 * scaleAt(p);
+      var h = 231 * scaleAt(p);
       var w = spriteW(im, h);
       /* ما نخليش الحيوانات تتراكب فوق بعض: نقصر العرض على عرض الحارة */
       var maxW = laneGap * 1.12;
@@ -528,7 +528,7 @@
   function drawVehicle() {
     var p = VEHICLE_P;
     var y = yAt(p);
-    var h = 280;
+    var h = 196;
     var im = IMG['veh_' + G.vehicle];
     var w = spriteW(im, h);
     var x = clamp(xAt(G.laneFloat, p), w / 2 + 6, W - w / 2 - 6);
@@ -537,7 +537,7 @@
     ctx.globalAlpha = 0.2;
     ctx.fillStyle = '#000';
     ctx.beginPath();
-    ctx.ellipse(x, y + 6, 78, 20, 0, 0, Math.PI * 2);
+    ctx.ellipse(x, y + 4, 56, 14, 0, 0, Math.PI * 2);
     ctx.fill();
     ctx.restore();
     if (im && im.complete && im.naturalWidth) {
