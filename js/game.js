@@ -710,7 +710,7 @@
   var holdTimer = null;
 
   function waveDuration() {
-    var base = G.level === 1 ? 7.0 : (G.level === 2 ? 5.8 : 4.8);
+    var base = G.level === 1 ? 4.6 : (G.level === 2 ? 3.8 : 3.1);
     var ramp = 1 - 0.18 * (G.round / ROUNDS_PER_LEVEL);
     return base * ramp;
   }

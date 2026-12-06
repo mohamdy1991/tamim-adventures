@@ -1,4 +1,4 @@
-const CACHE = 'tamim-v5';
+const CACHE = 'tamim-v6';
 const CORE = ['./', './index.html', './styles.css', './js/game.js', './manifest.webmanifest',
   './assets/fonts/baloo-arabic.woff2', './assets/fonts/baloo-latin.woff2',
   './assets/icons/icon-192.png', './assets/icons/icon-512.png'];
